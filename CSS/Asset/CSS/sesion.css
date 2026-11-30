@@ -220,6 +220,9 @@ body {
   font: .77rem/1.6 Arial, sans-serif;
 }
 
+.footnote a { color: var(--gold); font-weight: 700; }
+.footnote a:hover { color: var(--paper); }
+
 footer {
   padding: 0 20px 24px;
   color: #82796e;

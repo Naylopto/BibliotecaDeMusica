@@ -107,6 +107,8 @@ h2 { color: var(--gold-light); font-size: 20px; font-weight: 700; letter-spacing
   border-bottom: 1px solid rgba(255,255,255,.08);
 }
 .product-art {
+  width: 94px;
+  min-width: 0;
   height: 91px;
   border: 1px solid rgba(232, 199, 126, .45);
   border-radius: 7px;
@@ -117,6 +119,15 @@ h2 { color: var(--gold-light); font-size: 20px; font-weight: 700; letter-spacing
   gap: 2px;
   color: var(--gold);
   background: linear-gradient(145deg, #3a2528, #17181d 75%);
+  overflow: hidden;
+}
+.product-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
 }
 .product-art span { font-family: Georgia, serif; font-size: 43px; line-height: 1; }
 .product-art small { font-size: 8px; letter-spacing: 1.5px; color: #d8c8a6; }
@@ -182,7 +193,7 @@ h2 { color: var(--gold-light); font-size: 20px; font-weight: 700; letter-spacing
   .cart-panel { padding: 20px 15px 17px; }
   .panel-heading { align-items: flex-start; flex-direction: column; }
   .cart-item { grid-template-columns: 72px minmax(0, 1fr) auto; gap: 11px; }
-  .product-art { height: 76px; }
+  .product-art { width: 72px; min-width: 0; height: 76px; }
   .product-art span { font-size: 35px; }
   .item-price { grid-column: 2 / 4; justify-self: end; margin-top: -5px; }
   .quantity button { width: 23px; height: 26px; }

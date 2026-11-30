@@ -1,6 +1,20 @@
 <?php
 declare(strict_types=1);
 
+function start_app_session(): void {
+    if (session_status() === PHP_SESSION_ACTIVE) return;
+    $lifetime = 60 * 60 * 24 * 30;
+    ini_set('session.gc_maxlifetime', (string)$lifetime);
+    session_set_cookie_params([
+        'lifetime' => $lifetime,
+        'path' => '/',
+        'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+    session_start();
+}
+
 function db(): PDO {
     static $pdo = null;
     if ($pdo instanceof PDO) return $pdo;
