@@ -35,7 +35,7 @@
       <p class="hint" id="hint">Accede a tu cuenta de Instrumentarium.</p>
 
       <form id="login-form">
-        <label for="correo">Correo electrónico</label>
+        <label id="correo-label" for="correo">Correo electrónico</label>
         <input id="correo" name="correo" type="email" autocomplete="username"
                placeholder="tu@correo.com" required>
 
@@ -59,6 +59,8 @@
     const hint = document.querySelector("#hint");
     const footnote = document.querySelector("#footnote");
     const registerLink = document.querySelector("#register-link");
+    const correoLabel = document.querySelector("#correo-label");
+    const correoInput = document.querySelector("#correo");
     const submit = form.querySelector("button[type='submit']");
     let accountType = "usuario";
 
@@ -77,6 +79,9 @@
         });
 
         const isAdmin = accountType === "admin";
+        correoLabel.textContent = isAdmin ? "Usuario administrador" : "Correo electrónico";
+        correoInput.type = isAdmin ? "text" : "email";
+        correoInput.placeholder = isAdmin ? "admin" : "tu@correo.com";
         hint.textContent = isAdmin
           ? "Acceso exclusivo para administración."
           : "Accede a tu cuenta de Instrumentarium.";
@@ -99,6 +104,18 @@
       message.textContent = "Validando acceso…";
 
       try {
+        if (accountType === "admin") {
+          const adminResponse = await fetch("../ecommerce/admin-auth.php", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username: correo, password })
+          });
+          const adminResult = await adminResponse.json();
+          if (!adminResponse.ok) throw new Error(adminResult.error || "No se pudo iniciar sesión como administrador.");
+          window.location.assign("../ecommerce/index.php");
+          return;
+        }
         const response = await fetch("api/index.php?action=login", {
           method: "POST",
           credentials: "same-origin",
@@ -107,19 +124,6 @@
         });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || "No se pudo iniciar sesión.");
-
-        const profileResponse = await fetch("api/index.php?action=me", {
-          credentials: "same-origin"
-        });
-        const profile = await profileResponse.json();
-        const isAdmin = profile.user?.rol === "admin";
-        if (accountType === "admin" && !isAdmin) {
-          await fetch("api/index.php?action=logout", {
-            method: "POST",
-            credentials: "same-origin"
-          });
-          throw new Error("Esta cuenta no tiene permisos de administrador.");
-        }
 
         const returnTo = new URLSearchParams(window.location.search).get("return") || "inicio.html";
         const destination = new URL(returnTo, window.location.href);

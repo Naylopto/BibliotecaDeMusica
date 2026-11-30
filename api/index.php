@@ -61,15 +61,32 @@ try {
     }
     if ($method === 'GET' && $action === 'categories') out(['categories' => $db->query('SELECT idcategoria,nombre FROM categorias ORDER BY nombre')->fetchAll()]);
     if ($method === 'GET' && $action === 'me') out(['user' => isset($_SESSION['uid']) ? ['id' => $_SESSION['uid'], 'nombre' => $_SESSION['name'], 'rol' => $_SESSION['role']] : null]);
+    if ($method === 'POST' && $action === 'contact') {
+        $b = body();
+        $name = trim((string)($b['nombre'] ?? ''));
+        $email = strtolower(trim((string)($b['correo'] ?? '')));
+        $phone = trim((string)($b['telefono'] ?? ''));
+        $reason = (string)($b['motivo'] ?? '');
+        $orderReference = trim((string)($b['referencia_pedido'] ?? ''));
+        $message = trim((string)($b['mensaje'] ?? ''));
+        $allowedReasons = ['cuerdas', 'viento', 'percusion', 'accesorios', 'devolucion', 'reembolso'];
+        if ($name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || !in_array($reason, $allowedReasons, true) || $message === '') {
+            out(['error' => 'Completa nombre, correo, motivo y mensaje.'], 422);
+        }
+        $userId = isset($_SESSION['uid']) ? (int)$_SESSION['uid'] : null;
+        $q = $db->prepare('INSERT INTO solicitudes_contacto(idusuario,nombre,correo,telefono,motivo,referencia_pedido,mensaje) VALUES(?,?,?,?,?,?,?)');
+        $q->execute([$userId, $name, $email, $phone !== '' ? $phone : null, $reason, $orderReference !== '' ? $orderReference : null, $message]);
+        out(['ok' => true, 'id_solicitud' => (int)$db->lastInsertId()], 201);
+    }
     if ($method === 'POST' && $action === 'register') {
         $b = body();
         $email = strtolower(trim($b['correo'] ?? ''));
         $name = trim($b['nombre'] ?? '');
         $password = (string)($b['password'] ?? '');
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || $name === '' || strlen($password) < 8) out(['error' => 'Indica nombre, correo válido y contraseña de al menos 8 caracteres.'], 422);
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || $name === '' || $password === '') out(['error' => 'Indica nombre, correo válido y una contraseña.'], 422);
         $role = ($b['rol'] ?? '') === 'vendedor' ? 'vendedor' : 'comprador';
         $q = $db->prepare('INSERT INTO usuarios(nombre,correo,passw,rol) VALUES(?,?,?,?)');
-        $q->execute([$name, $email, password_hash($password, PASSWORD_DEFAULT), $role]);
+        $q->execute([$name, $email, $password, $role]);
         session_regenerate_id(true);
         $_SESSION['uid'] = (int)$db->lastInsertId();
         $_SESSION['name'] = $name;
@@ -81,7 +98,18 @@ try {
         $q = $db->prepare('SELECT idusuario,nombre,passw,rol FROM usuarios WHERE correo=?');
         $q->execute([strtolower(trim($b['correo'] ?? ''))]);
         $u = $q->fetch();
-        if (!$u || !password_verify((string)($b['password'] ?? ''), $u['passw'])) out(['error' => 'Correo o contraseña incorrectos.'], 401);
+        if (!$u) out(['error' => 'Correo o contraseña incorrectos.'], 401);
+        $enteredPassword = (string)($b['password'] ?? '');
+        $storedPassword = (string)$u['passw'];
+        $passwordInfo = password_get_info($storedPassword);
+        $isHashedPassword = isset($passwordInfo['algo']) && $passwordInfo['algo'] !== null;
+        $passwordMatches = $isHashedPassword
+            ? password_verify($enteredPassword, $storedPassword)
+            : hash_equals($storedPassword, $enteredPassword);
+        if (!$passwordMatches) out(['error' => 'Correo o contraseña incorrectos.'], 401);
+        if ($isHashedPassword) {
+            $db->prepare('UPDATE usuarios SET passw=? WHERE idusuario=?')->execute([$enteredPassword, (int)$u['idusuario']]);
+        }
         session_regenerate_id(true);
         $_SESSION['uid'] = (int)$u['idusuario'];
         $_SESSION['name'] = $u['nombre'];

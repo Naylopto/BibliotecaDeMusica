@@ -33,42 +33,53 @@
           </div>
 
           <div class="card-body p-4">
-            <form>
+            <form id="contact-form">
               <div class="row g-3">
 
                 <div class="col-md-6">
                   <label for="nombre" class="form-label text-dorado fw-semibold">Nombre</label>
-                  <input type="text" class="form-control" id="nombre" placeholder="Tu nombre">
+                  <input type="text" class="form-control" id="nombre" name="nombre" autocomplete="name" maxlength="120" placeholder="Tu nombre" required>
                 </div>
 
                 <div class="col-md-6">
                   <label for="correo" class="form-label text-dorado fw-semibold">Correo</label>
-                  <input type="email" class="form-control" id="correo" placeholder="correo@ejemplo.com">
+                  <input type="email" class="form-control" id="correo" name="correo" autocomplete="email" maxlength="190" placeholder="correo@ejemplo.com" required>
                 </div>
 
                 <div class="col-md-6">
                   <label for="telefono" class="form-label text-dorado fw-semibold">Teléfono</label>
-                  <input type="tel" class="form-control" id="telefono" placeholder="55 0000 0000">
+                  <input type="tel" class="form-control" id="telefono" name="telefono" autocomplete="tel" maxlength="30" placeholder="55 0000 0000">
                 </div>
 
                 <div class="col-md-6">
-                  <label for="interes" class="form-label text-dorado fw-semibold">Interés</label>
-                  <select class="form-select" id="interes">
-                    <option selected>Selecciona una opción</option>
-                    <option>Instrumentos de cuerda</option>
-                    <option>Instrumentos de viento</option>
-                    <option>Instrumentos de percusión</option>
-                    <option>Accesorios</option>
+                  <label for="motivo" class="form-label text-dorado fw-semibold">Motivo de contacto</label>
+                  <select class="form-select" id="motivo" name="motivo" required>
+                    <option value="" selected disabled>Selecciona una opción</option>
+                    <option value="cuerdas">Instrumentos de cuerda</option>
+                    <option value="viento">Instrumentos de viento</option>
+                    <option value="percusion">Instrumentos de percusión</option>
+                    <option value="accesorios">Accesorios</option>
+                    <option value="devolucion">Solicitar una devolución</option>
+                    <option value="reembolso">Solicitar un reembolso</option>
                   </select>
                 </div>
 
                 <div class="col-12">
+                  <label for="referencia_pedido" class="form-label text-dorado fw-semibold">Número de pedido (opcional)</label>
+                  <input type="text" class="form-control" id="referencia_pedido" name="referencia_pedido" maxlength="80" placeholder="Inclúyelo para solicitudes de devolución o reembolso">
+                </div>
+
+                <div class="col-12">
                   <label for="mensaje" class="form-label text-dorado fw-semibold">Mensaje</label>
-                  <textarea class="form-control" id="mensaje" rows="5" placeholder="Escribe tu mensaje"></textarea>
+                  <textarea class="form-control" id="mensaje" name="mensaje" rows="5" maxlength="5000" placeholder="Describe cómo podemos ayudarte" required></textarea>
+                </div>
+
+                <div class="col-12">
+                  <div id="contact-status" class="alert d-none mb-0" role="status" aria-live="polite"></div>
                 </div>
 
                 <div class="col-12 text-end">
-                  <button type="submit" class="btn btn-dorado px-4 py-2">Enviar mensaje</button>
+              <button id="contact-submit" type="submit" class="btn btn-dorado px-4 py-2">Enviar mensaje</button>
                 </div>
 
               </div>
@@ -149,5 +160,34 @@
    
   <script src="Bootstrap/js/bootstrap.bundle.min.js"></script>
   <script src="componentes.js?v=20261117-4"></script>
+  <script>
+    const contactForm = document.getElementById('contact-form');
+    const contactStatus = document.getElementById('contact-status');
+    contactForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (!contactForm.reportValidity()) return;
+      const submitButton = document.getElementById('contact-submit');
+      submitButton.disabled = true;
+      contactStatus.className = 'alert alert-info mb-0';
+      contactStatus.textContent = 'Enviando tu solicitud…';
+      try {
+        const response = await fetch('api/index.php?action=contact', {
+          method: 'POST', credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(Object.fromEntries(new FormData(contactForm)))
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'No se pudo enviar tu solicitud.');
+        contactStatus.className = 'alert alert-success mb-0';
+        contactStatus.textContent = 'Solicitud recibida con folio #' + result.id_solicitud + '. Nuestro equipo la revisará.';
+        contactForm.reset();
+      } catch (error) {
+        contactStatus.className = 'alert alert-danger mb-0';
+        contactStatus.textContent = error.message || 'No se pudo enviar tu solicitud.';
+      } finally {
+        submitButton.disabled = false;
+      }
+    });
+  </script>
 </body>
 </html>
